@@ -1,0 +1,133 @@
+<mxfile host="Electron" agent="Mozilla/5.0" type="device">
+  <diagram id="mqe-agent-arch" name="MQE Agent 编排与巡检架构">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="500" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- 容器 1: 交互与触发入口 -->
+        <mxCell id="group_entry" value="&lt;b style=&quot;font-size: 14px;&quot;&gt;交互与触发入口&lt;/b&gt;" style="swimlane;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1.5;rounded=1;arcSize=4;collapsible=0;startSize=32;fontColor=#1E293B;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="280" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="node_cli" value="&lt;b style=&quot;color:#0F172A;&quot;&gt;CLI 交互终端&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#475569;&quot;&gt;mqe_agent/agent.py&lt;br&gt;问答 / REPL / 一键日报周报&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#3B82F6;strokeWidth=1.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="group_entry">
+          <mxGeometry x="20" y="50" width="240" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="node_patrol" value="&lt;b style=&quot;color:#0F172A;&quot;&gt;CLI 规则巡检器&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#475569;&quot;&gt;mqe_agent/patrol.py&lt;br&gt;--as-of / --replay 规则巡检&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#F59E0B;strokeWidth=1.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="group_entry">
+          <mxGeometry x="20" y="160" width="240" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="node_web" value="&lt;b style=&quot;color:#0F172A;&quot;&gt;Streamlit Web 界面&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#475569;&quot;&gt;pages/5_智能助手与巡检.py&lt;br&gt;Tab1 对话报告 | Tab2 巡检回放&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#06B6D4;strokeWidth=1.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="group_entry">
+          <mxGeometry x="20" y="270" width="240" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- 容器 2: mqe_agent 编排核心 -->
+        <mxCell id="group_core" value="&lt;b style=&quot;font-size: 14px;&quot;&gt;mqe_agent 编排核心 (借鉴 email-agent)&lt;/b&gt;" style="swimlane;whiteSpace=wrap;html=1;fillColor=#FAF5FF;strokeColor=#C084FC;strokeWidth=1.5;rounded=1;arcSize=4;collapsible=0;startSize=32;fontColor=#581C87;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="400" y="40" width="360" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="node_ag" value="&lt;b style=&quot;color:#581C87;font-size:13px;&quot;&gt;Agno Agent (核心大脑)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#6B21A8;&quot;&gt;OpenAIChat + 原生 reasoning_content&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8B5CF6;strokeWidth=2;fontFamily=Helvetica;shadow=0;" vertex="1" parent="group_core">
+          <mxGeometry x="25" y="50" width="310" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="node_sk" value="&lt;b style=&quot;color:#0F172A;&quot;&gt;LocalSkills 专家能力&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#475569;&quot;&gt;skills/engineering-reporting/&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#A855F7;strokeWidth=1.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="group_core">
+          <mxGeometry x="25" y="160" width="310" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="node_tk" value="&lt;b style=&quot;color:#0F172A;&quot;&gt;工程工具集 (Toolkits)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#475569;&quot;&gt;AoiTools (3) | ChipTestTools (3) | QpskTools (2)&lt;br&gt;实例级 self.history 收集图表与溯源&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#7C3AED;strokeWidth=1.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="group_core">
+          <mxGeometry x="25" y="255" width="310" height="105" as="geometry" />
+        </mxCell>
+
+        <!-- 容器 3: 既有确定性计算与绘图模块 -->
+        <mxCell id="group_existing" value="&lt;b style=&quot;font-size: 14px;&quot;&gt;既有确定性计算与绘图模块 (只读复用)&lt;/b&gt;" style="swimlane;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#86EFAC;strokeWidth=1.5;rounded=1;arcSize=4;collapsible=0;startSize=32;fontColor=#14532D;fontFamily=Helvetica;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="840" y="40" width="280" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="node_aoi" value="&lt;b style=&quot;color:#14532D;&quot;&gt;aoi/*&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#166534;&quot;&gt;良率 / 误检漏检 / 热力图&lt;br&gt;混淆矩阵 / 像素分布&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#10B981;strokeWidth=1.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="group_existing">
+          <mxGeometry x="20" y="55" width="240" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="node_chip" value="&lt;b style=&quot;color:#14532D;&quot;&gt;chiptest/*&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#166534;&quot;&gt;CP / FT 良率 / 参数分布&lt;br&gt;失效聚类 / 缺陷图&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#10B981;strokeWidth=1.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="group_existing">
+          <mxGeometry x="20" y="165" width="240" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="node_qpsk" value="&lt;b style=&quot;color:#14532D;&quot;&gt;qpsk/pipeline.py&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px;color:#166534;&quot;&gt;眼图 / 星座图 / EVM / BER&lt;br&gt;确定性仿真链路&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#10B981;strokeWidth=1.5;fontFamily=Helvetica;shadow=0;" vertex="1" parent="group_existing">
+          <mxGeometry x="20" y="275" width="240" height="75" as="geometry" />
+        </mxCell>
+
+        <!-- 连线 (Edges) -->
+        <!-- CLI -> AG -->
+        <mxCell id="edge_cli_ag" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3B82F6;strokeWidth=1.8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="node_cli" target="node_ag" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- WEB -> AG -->
+        <mxCell id="edge_web_ag" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#06B6D4;strokeWidth=1.8;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.7;entryDx=0;entryDy=0;" edge="1" source="node_web" target="node_ag" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="360" y="337" />
+              <mxPoint x="360" y="146" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- WEB -> PATROL -->
+        <mxCell id="edge_web_patrol" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=1.5;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" edge="1" source="node_web" target="node_patrol" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- PATROL -> AG (唤醒) -->
+        <mxCell id="edge_patrol_ag" value="&lt;font style=&quot;font-size:11px;background-color:#FFFFFF;&quot;&gt;2. 仅发现新异常时唤醒&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#DC2626;strokeWidth=1.8;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.2;entryY=1;entryDx=0;entryDy=0;" edge="1" source="node_patrol" target="node_ag" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="380" y="240" />
+              <mxPoint x="380" y="190" />
+              <mxPoint x="487" y="190" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- PATROL -> AOI & CHIP (规则检查) -->
+        <mxCell id="edge_patrol_rules" value="&lt;font style=&quot;font-size:11px;background-color:#FFFFFF;&quot;&gt;1. 纯 Python 规则检查&lt;/font&gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#F59E0B;strokeWidth=1.8;exitX=1;exitY=0.8;exitDx=0;exitDy=0;entryX=0;entryY=0.7;entryDx=0;entryDy=0;" edge="1" source="node_patrol" target="node_chip" parent="1">
+          <mxGeometry x="-0.2" y="10" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="340" y="264" />
+              <mxPoint x="340" y="460" />
+              <mxPoint x="800" y="460" />
+              <mxPoint x="800" y="258" />
+            </Array>
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- AG -> SK -->
+        <mxCell id="edge_ag_sk" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8B5CF6;strokeWidth=1.5;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" source="node_ag" target="node_sk" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- AG -> TK -->
+        <mxCell id="edge_ag_tk" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#8B5CF6;strokeWidth=1.8;exitX=0.8;exitY=1;exitDx=0;exitDy=0;entryX=0.8;entryY=0;entryDx=0;entryDy=0;" edge="1" source="node_ag" target="node_tk" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="673" y="180" />
+              <mxPoint x="673" y="295" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- TK -> AOI -->
+        <mxCell id="edge_tk_aoi" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#10B981;strokeWidth=1.8;exitX=1;exitY=0.2;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="node_tk" target="node_aoi" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="790" y="316" />
+              <mxPoint x="790" y="133" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- TK -> CHIP -->
+        <mxCell id="edge_tk_chip" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#10B981;strokeWidth=1.8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="node_tk" target="node_chip" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- TK -> QPSK -->
+        <mxCell id="edge_tk_qpsk" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#10B981;strokeWidth=1.8;exitX=1;exitY=0.8;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" source="node_tk" target="node_qpsk" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

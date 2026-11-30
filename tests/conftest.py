@@ -94,3 +94,36 @@ def chip_run(chip_root) -> tuple[ChipPaths, chip_pipeline.ChipResult]:
     """芯片测试流水线完整跑一次（约 6 秒），供多个测试复用。"""
     paths = ChipPaths(chip_root[0])
     return paths, chip_pipeline.run(paths, log=lambda _: None)
+
+
+@pytest.fixture(scope="session")
+def agent_root(tmp_path_factory, python_run, chip_run) -> Path:
+    """智能体工具需要三个域的产物同在一个根目录：AOI、芯片测试、QPSK 基线。
+
+    把已经跑好的两条流水线产物复制过来（copy2 保留 mtime，模型指标文件不会显得比数据旧），
+    再跑一次 QPSK 默认仿真（约 1 秒），测试不依赖仓库里 reports/ 下的现成文件。
+    """
+    from qpsk import pipeline as qpsk_pipeline
+
+    root = tmp_path_factory.mktemp("agent_root")
+    for source in (python_run[0].root, chip_run[0].root):
+        shutil.copytree(source / "data", root / "data", dirs_exist_ok=True)
+        if (source / "reports").exists():
+            shutil.copytree(source / "reports", root / "reports", dirs_exist_ok=True)
+    assert qpsk_pipeline.main(["--output-dir", str(root / "reports" / "qpsk")]) == 0
+    return root
+
+
+@pytest.fixture
+def patrol_root(agent_root, tmp_path, monkeypatch) -> Path:
+    """每个用例一个干净的根目录：数据用软链接共享（只读），runs.jsonl 和简报写在各自的目录里。"""
+    (tmp_path / "data").symlink_to(agent_root / "data", target_is_directory=True)
+    monkeypatch.setenv("AOI_ROOT", str(tmp_path))
+    return tmp_path
+
+
+@pytest.fixture(autouse=True)
+def _never_read_a_real_dotenv(monkeypatch):
+    """入口函数会 load_dotenv()：测试里一律关掉，避免读到开发者本机 .env 里的真实 Key 而打到真实接口。"""
+    for module in ("mqe_agent.agent", "mqe_agent.patrol"):
+        monkeypatch.setattr(f"{module}.load_env", lambda: None, raising=False)

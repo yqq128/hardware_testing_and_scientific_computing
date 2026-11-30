@@ -136,6 +136,65 @@ uv run streamlit run app.py
 复判模型页有两条刻意的约束：阈值**只由验证集决定**，页面上的滑块只能观察验证集，不会改变最终阈值，更不会碰测试集；
 泄漏演示要训练 16 个随机森林，所以放在按钮后面按需运行。
 
+### 智能助手与主动巡检（`mqe_agent/`，可选）
+
+在上面的分析模块之上加一层 Agent：用自然语言提问、一键出日报 / 周报 / 异常排查卡，以及“规则先行、有新异常才唤醒大模型”的主动巡检。
+设计依据见 [`docs/adr-agent.md`](docs/adr-agent.md) 与 [`docs/rfc-agent-orchestration-and-patrol.md`](docs/rfc-agent-orchestration-and-patrol.md)。
+**先完成 aoi / chiptest 的 2A（数据与 `*.pipeline`）**，Agent 读取它们产出的文件。
+
+三条原则：**大模型不碰算术**（所有数字来自 8 个意图级工具，它们调用的是已有 `pytest` 覆盖的 Python 函数）；
+**口径锁在工具里**（默认只算首检 / 首测，模型不能自己拼过滤条件）；**溯源由代码生成**（数据文件、样本量、范围、图片路径取自工具返回值，不靠模型转述）。
+
+```bash
+cp .env.example .env     # 填 OPENAI_API_KEY / OPENAI_API_BASE / OPENAI_MODEL；任意 OpenAI 协议端点，.env 已被 .gitignore 排除
+
+# 智能助手（需要 Key）
+uv run python -m mqe_agent.agent "10-14 号 M03 误报为什么升高？画图说明"   # 单次问答
+uv run python -m mqe_agent.agent                                           # 多轮对话（REPL）
+uv run python -m mqe_agent.agent --report daily --date 2026-10-14          # 日报，写到 reports/agent/<run_id>/
+uv run python -m mqe_agent.agent --report weekly --start 2026-10-12 --end 2026-10-18
+uv run python -m mqe_agent.agent --report anomaly --target "chiptest L04 T02"
+
+# 主动巡检回放（--no-llm 不需要 Key，只跑确定性规则，产出规则级简报）
+uv run python -m mqe_agent.patrol --as-of 2026-10-14 --no-llm              # 单日（AOI）
+uv run python -m mqe_agent.patrol --replay 2026-10-12:2026-10-15 --no-llm  # 连续多日；正常日只记一行心跳
+uv run python -m mqe_agent.patrol --lot L04 --no-llm                       # 单个 Lot（ChipTest）
+uv run python -m mqe_agent.patrol --replay-lots L01:L08 --no-llm
+uv run python -m mqe_agent.patrol --as-of 2026-10-14                       # 去掉 --no-llm：有新异常时才调用大模型
+```
+
+Streamlit 看板新增“智能助手与巡检”页：第一个 Tab 是对话与一键报告（图表、思考过程折叠、“数据与口径溯源”表都由代码渲染），
+第二个 Tab 回放巡检（时间线、最新告警、立即执行）。没配 Key 时页面照常打开，对话区禁用，巡检只能跑确定性规则。
+
+巡检的运行记录追加写入 `reports/patrol/runs.jsonl`，状态为 `ok`（无异常）、`alerted`（有新异常）、`suppressed_duplicate`（已报过，不重复告警）；
+`llm_invoked` 字段记录这次有没有花 Token。阈值全在 [`config/patrol_rules.yaml`](config/patrol_rules.yaml)，改完直接重跑回放即可。
+告警邮件是可选项：`--email-to 地址` 并配置 `config/mailboxes.yaml`（照 `config/mailboxes.example.yaml` 写，SMTP 授权码走环境变量，不进 git）。
+
+把巡检挂到定时器上：内核只负责“跑一次”，调度交给外部系统。下面是 crontab 示例（每天 08:05；crontab 里 `%` 要写成 `\%`）。
+仓库里的数据是固定的模拟数据（到 2026-10-30），这行只说明挂载方式，接真实数据源后才有意义。
+
+```cron
+5 8 * * * cd /path/to/apple-mqe-interview && .venv/bin/python -m mqe_agent.patrol --as-of $(date +\%F)
+```
+
+> 演示看板时建议加上 `--server.address 127.0.0.1`，只监听本机：`uv run streamlit run app.py --server.address 127.0.0.1`。
+
+**实习生 3 个微调练习**（各 30–45 分钟，ADR-05）：
+
+1. **改阈值看检出边界**：把 `config/patrol_rules.yaml` 里 `aoi.machine_day_fpr.min_fpr` 分别改成 `0.06` 和 `0.20`，先预测 `--replay 2026-10-12:2026-10-15 --no-llm` 哪几天会触发，再重跑核对 `runs.jsonl`
+   （重跑前删掉 `reports/patrol/runs.jsonl`，否则已报过的异常会被去重抑制）。
+   参考观察（本仓库数据实测）：`0.06` 与 `0.10` 的结果相同，都只有 10-14 的 M03，因为还有“与同批平行机台差异显著”这道门槛兜底；
+   `0.20` 时 M03 的误报率约 14.5% 不再达标，同一事件会被改判成“B041 批次反光”。想一想：为什么阈值调高后，告警反而换了一个说法？
+2. **改技能模板控制报告结构**：不改 Python，只在 `skills/engineering-reporting/references/daily-report.md` 里新增“夜班与白班误报对比”的章节要求，
+   重新运行日报命令，看输出怎么变化，体会 Skill 渐进式披露的扩展方式。
+3. **验口径防呆**：对比 `query_aoi_overview(first_pass_only=True)` 与 `first_pass_only=False` 返回的 `alarms` 数量和 `provenance.caveats`（复测会重复计数的警告）；
+   参照 `tests/test_agent_tools.py` 里的 `test_first_pass_only_false_attaches_the_double_counting_warning`，再补一条断言 `alarms` 数量变化的测试。
+
+**与 RFC 的三处出入**（实现时按真实数据调整过，原因都写在配置或代码注释里）：
+`aoi.machine_day_fpr.peer_fisher_p_max` 取 `5.0e-4` 而不是 `1.0e-4`（默认数据里 M03 在 10-14 的 p 约 1.2e-4，写 1e-4 会恰好漏掉它）；
+巡检图表按范围放进子目录 `reports/patrol/figures/<范围>/`，避免不同日期的同名图互相覆盖；
+良率热点能定位到 site 就只报 site，不再另报“整台测试机良率低”（与 `chiptest.report` 的优先级一致，避免把一个问题说成两个）。
+
 ## 怎么使用这个项目
 
 AOI 和芯片测试可按下面的顺序练习：
@@ -354,13 +413,24 @@ apple-mqe-interview/
 │   └── paths.py、streamlit_support.py
 ├── qpsk/                             # Python 版入口 python -m qpsk.pipeline
 │   └── pipeline.py
+├── mqe_agent/                        # —— 智能助手与主动巡检（扁平 4 个文件）——
+│   ├── provenance.py                 # 溯源块与口径提示（由代码生成，不经过大模型）
+│   ├── tools.py                      # 3 个 Toolkit、8 个意图级工具：AOI / ChipTest / QPSK
+│   ├── agent.py                      # Agno Agent、一键报告、命令行：python -m mqe_agent.agent
+│   └── patrol.py                     # 规则先行的巡检、回放、去重、可选邮件：python -m mqe_agent.patrol
+├── skills/engineering-reporting/     # 报告 Skill：SKILL.md + 日报 / 周报 / 异常卡 / 巡检告警 4 个模板
+├── config/
+│   ├── patrol_rules.yaml             # 巡检阈值（进 git，直接改）
+│   └── mailboxes.example.yaml        # 告警邮箱配置示例（真实的 mailboxes.yaml 不进 git）
+├── .env.example                      # 模型 Key 等环境变量模板
 ├── app.py                            # Streamlit 看板主页（aoi）
-├── pages/                            # Streamlit 多页面：指标计算器、异常诊断、复判模型（aoi），芯片测试（chiptest）
+├── pages/                            # Streamlit 多页面：指标计算器、异常诊断、复判模型（aoi），芯片测试（chiptest），智能助手与巡检
 ├── tests/                            # pytest：单元测试、页面测试、Notebook 一致性测试
 └── reports/
     ├── dashboard/                    # [aoi] 9 张分析图（PNG），两个版本生成的文件名一致
     ├── chip/                         # [chiptest] 7 张分析图（PNG），两个版本生成的文件名一致
     ├── qpsk/                         # [qpsk] BER 表、BER 曲线和接收星座图
+    ├── agent/、patrol/               # [mqe_agent] 报告、图表与 runs.jsonl（运行时生成，不进 git）
     ├── validation_plan.md            # [aoi] 第 4 天：设备验证方案
     ├── interview_notes.md            # [aoi] 口头回答、项目介绍、模拟题、英文答案
     └── huawei_chip_test_notes.md     # [chiptest] 岗位对照、硬件经历衔接、模拟题、诚实回答
@@ -388,6 +458,12 @@ uv run pytest -m "not slow"    # 跳过 Notebook 一致性测试（约 40 秒）
 | aoi | `test_notebook_parity.py`（`slow`） | **执行 Notebook 01–03**，与 Python 版比较（见“AOI 与芯片测试的两种实现”） |
 | chiptest | `test_chip_notebook_parity.py`（`slow`） | **执行芯片测试 Notebook 01–03**，与 Python 版比较（见“AOI 与芯片测试的两种实现”） |
 | qpsk | `test_qpsk_pipeline.py` | 命令行产物与参数校验；真实执行 Notebook，比对逐点误码数、理论 BER 和零错误上限（`slow`） |
+| mqe_agent | `test_agent_tools.py` | 8 个工具的返回结构、口径锁定（`first_pass_only`）、溯源块完整、出错时返回错误信封而不是抛异常；检出植入的线索 |
+| mqe_agent | `test_patrol.py` | 规则能抓到 M03、B081 与各 Lot 的植入线索且正常日静默；不偷看未来数据；去重、`--force`、配置校验；无 Key 或模型出错时降级为规则级简报 |
+| mqe_agent | `test_agent.py`、`test_agent_page.py` | Agent 装配、溯源表由代码生成、模型错误被清洗成一行可读文字；智能助手页两个 Tab 的渲染（有 / 无 Key、有 / 无数据） |
+
+`tests/fake_openai.py` 是本地假的 OpenAI 协议端点：按脚本返回“调用工具 → 写正文”，让真实的 Agno Agent 在不联网、不需要 Key 的情况下跑完整条链路。
+所以这批测试证明的是**编排、口径和溯源**正确，不能证明某个真实模型的回答质量。
 
 ## 关于数据与环境
 
