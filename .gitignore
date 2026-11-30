@@ -1,1 +1,5 @@
 data/raw/aoi_inspection.csv
+data/processed/aoi_clean.csv
+aoi/__pycache__/
+
+.env
