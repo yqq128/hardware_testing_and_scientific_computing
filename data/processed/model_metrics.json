@@ -28,7 +28,7 @@
     "aoi_recall_first_pass": 0.9716981132075472
   },
   "leakage_demo_pr_auc_mean": {
-    "Random split by row (leaky)": 0.8715180611263172,
-    "Random split grouped by product_id": 0.8543525836431837
+    "Random split by row (leaky)": 0.8714004258166044,
+    "Random split grouped by product_id": 0.8540711100895562
   }
 }
