@@ -1,5 +1,98 @@
-data/raw/aoi_inspection.csv
-data/processed/aoi_clean.csv
-aoi/__pycache__/
-
+# ==============================================================================
+# Environment Variables & Local Secrets
+# ==============================================================================
 .env
+.env.*
+!.env.example
+
+# ==============================================================================
+# Python Bytecode & C Extensions
+# ==============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# ==============================================================================
+# Virtual Environments
+# (Keep uv.lock and .python-version tracked)
+# ==============================================================================
+.venv/
+venv/
+ENV/
+env/
+
+# ==============================================================================
+# Distribution / Packaging / Build
+# ==============================================================================
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ==============================================================================
+# Testing, Type Checking, Linting & Coverage
+# ==============================================================================
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pytype/
+.pyre/
+.hypothesis/
+.tox/
+.nox/
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+*.cover
+*.py,cover
+nosetests.xml
+.cache/
+
+# ==============================================================================
+# Logs & Local Databases
+# ==============================================================================
+*.log
+logs/
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+
+# ==============================================================================
+# IDEs & Editors
+# ==============================================================================
+.vscode/*
+!.vscode/settings.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+
+# ==============================================================================
+# OS & Project-Specific Artifacts
+# ==============================================================================
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+.langgraph_api/
