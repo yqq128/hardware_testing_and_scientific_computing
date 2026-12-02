@@ -4,7 +4,7 @@
 
 > 项目使用模拟数据和理想化信道，所有结果仅用于练习，不代表 Apple、华为或真实设备的测量数据。
 
-Python 初学者可直接从[四周学习计划](docs/学习计划.md)的八行 CSV 练习开始。按最近的面试或申请节点，每周推进一项实操。带教准备和选材依据见[项目评估与调整](docs/项目评估与调整.md)。
+Python 初学者可先做 [`docs/python-基础教程.md`](docs/python-基础教程.md) 与 [`python-practice/`](python-practice/README.md) 的 7 课实战微练习（列表 / 字典 / CSV / NumPy / Pandas / 类与 dataclass），再按[四周学习计划](docs/学习计划.md)每周推进一项业务实操。带教准备和选材依据见[项目评估与调整](docs/项目评估与调整.md)。
 
 | 方向 | 练习主题 | ADR | Notebook | 运行方式 |
 | --- | --- | --- | --- | --- |
@@ -425,6 +425,7 @@ apple-mqe-interview/
 ├── .env.example                      # 模型 Key 等环境变量模板
 ├── app.py                            # Streamlit 看板主页（aoi）
 ├── pages/                            # Streamlit 多页面：指标计算器、异常诊断、复判模型（aoi），芯片测试（chiptest），智能助手与巡检
+├── python-practice/                  # Python 实战速通 7 课代码练习、参考答案与一键自检器（check.py）
 ├── tests/                            # pytest：单元测试、页面测试、Notebook 一致性测试
 └── reports/
     ├── dashboard/                    # [aoi] 9 张分析图（PNG），两个版本生成的文件名一致

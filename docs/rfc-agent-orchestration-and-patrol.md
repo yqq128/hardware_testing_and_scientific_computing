@@ -37,15 +37,15 @@
 ```mermaid
 flowchart LR
     subgraph Entry["交互与触发入口"]
-        CLI["CLI: mqe_agent/agent.py<br/>问答 / REPL / 一键日报周报"]
-        PATROL["CLI: mqe_agent/patrol.py<br/>--as-of / --replay 规则巡检"]
-        WEB["Streamlit: pages/5_智能助手与巡检.py<br/>Tab1 对话报告 | Tab2 巡检回放"]
+        CLI["CLI: mqe_agent/agent.py（问答 / REPL / 一键报告）"]
+        PATROL["Patrol: mqe_agent/patrol.py（--as-of / --replay 巡检）"]
+        WEB["Streamlit: pages/5_智能助手与巡检.py"]
     end
 
     subgraph Core["mqe_agent 编排核心 (借鉴 email-agent)"]
-        AG["Agno Agent<br/>OpenAIChat + 原生 reasoning_content"]
-        SK["LocalSkills<br/>skills/engineering-reporting/"]
-        TK["AoiTools (3) | ChipTestTools (3) | QpskTools (2)<br/>实例级 self.history 收集图表与溯源"]
+        AG["Agno Agent（OpenAIChat + 原生 reasoning_content）"]
+        SK["Agno LocalSkills（get_skill_instructions / reference）"]
+        TK["领域 Toolkit：AoiTools(3) / ChipTestTools(3) / QpskTools(2)"]
     end
 
     subgraph Existing["既有确定性计算与绘图模块 (只读复用)"]
@@ -54,15 +54,30 @@ flowchart LR
         M_QPSK["qpsk/pipeline.py"]
     end
 
+    subgraph Storage["磁盘文件：配置 / 模板 / 数据源 / 隔离输出"]
+        SKILL_FILES[("skills/engineering-reporting/（SKILL.md + 4 套模板）")]
+        RULE_FILE[("config/patrol_rules.yaml（巡检阈值）")]
+        DATA_FILES[("data/processed/*.csv 与 reports/qpsk/qpsk_ber.csv")]
+        OUT_AGENT[("reports/agent/（隔离图表与报告草稿）")]
+        OUT_PATROL[("reports/patrol/（runs.jsonl 与告警图文）")]
+    end
+
     CLI --> AG
     WEB --> AG
     WEB --> PATROL
-    PATROL -->|1. 纯 Python 规则检查| M_AOI & M_CHIP
-    PATROL -->|2. 仅发现新异常时唤醒| AG
 
-    AG --> SK
-    AG --> TK
+    RULE_FILE -.读取阈值.-> PATROL
+    PATROL -->|"1. 纯 Python 规则检查"| M_AOI & M_CHIP
+    PATROL -->|"2. 仅发现新异常时唤醒"| AG
+    PATROL -.去重与写心跳/告警.-> OUT_PATROL
+
+    AG -->|"按需读取报告结构"| SK
+    SKILL_FILES -.加载 Markdown 模板.-> SK
+
+    AG -->|"调用工具取数算绘"| TK
     TK --> M_AOI & M_CHIP & M_QPSK
+    DATA_FILES -.只读加载.-> M_AOI & M_CHIP & M_QPSK
+    TK -.写隔离图表（不覆盖基线）.-> OUT_AGENT
 ```
 
 ### 2.2 两条核心链路时序
